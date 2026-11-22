@@ -46,7 +46,7 @@ export const skills: Skill[] = [
       fr: "Génération et extraction structurées, revalidées dans le code.",
       en: "Structured generation and extraction, re-validated in code.",
     },
-    relatedProjects: ["brasserie-de-tahiti", "nami", "hackathon-payfit", "hackathon-mirakl", "ecrire-son-livre", "bizroast"],
+    relatedProjects: ["brasserie-de-tahiti", "nami", "hackathon-payfit", "hackathon-mirakl", "ecrire-son-livre", "bizroast", "european-ai-championship"],
   },
   {
     id: "rag",
@@ -66,7 +66,7 @@ export const skills: Skill[] = [
       fr: "Agents outillés, garde-fous dans le code, arrêt par construction.",
       en: "Tool-using agents, guardrails in code, stop by design.",
     },
-    relatedProjects: ["nami", "hackathon-payfit", "hackathon-essec", "hackathon-mirakl"],
+    relatedProjects: ["nami", "hackathon-payfit", "hackathon-essec", "hackathon-mirakl", "european-ai-championship"],
   },
   {
     id: "computer-use",
@@ -86,7 +86,7 @@ export const skills: Skill[] = [
       fr: "Consignes, conditions d'arrêt, listes noires, contenu non fiable.",
       en: "Instructions, stop conditions, blocklists, untrusted content.",
     },
-    relatedProjects: ["nami", "hackathon-payfit", "ecrire-son-livre", "bizroast"],
+    relatedProjects: ["nami", "hackathon-payfit", "ecrire-son-livre", "bizroast", "european-ai-championship"],
   },
   {
     id: "dust",
@@ -166,7 +166,7 @@ export const skills: Skill[] = [
       fr: "Services de défense, pipelines et scripts.",
       en: "Defence services, pipelines and scripts.",
     },
-    relatedProjects: ["hackathon-essec"],
+    relatedProjects: ["hackathon-essec", "european-ai-championship"],
   },
   {
     id: "recueil-besoins",

@@ -181,6 +181,81 @@ export const projects: Project[] = [
     links: [{ label: { fr: "Code sur GitHub", en: "Code on GitHub" }, href: "https://github.com/llecalvez-dotcom/nami", kind: "github" }],
   },
   {
+    slug: "european-ai-championship",
+    title: "European AI Championship Paris",
+    category: { fr: "Hackathon CISPA × Fraunhofer AISEC · Sécurité de l'IA", en: "CISPA × Fraunhofer AISEC hackathon · AI security" },
+    year: "2026",
+    featured: true,
+    award: { fr: "10e sur 44 équipes au classement public", en: "10th of 44 teams on the public leaderboard" },
+    summary: {
+      fr: "Trois épreuves de recherche en sécurité de l'IA en moins de 24 heures : faire oublier des images à un modèle, localiser des filigranes invisibles et reconnaître quel modèle se cache derrière une API. Epitech Paris, 21 et 22 novembre 2026.",
+      en: "Three AI-security research challenges in under 24 hours: make a model forget images, locate invisible watermarks and recognise which model hides behind an API. Epitech Paris, 21–22 November 2026.",
+    },
+    tags: ["PyTorch", "ViT-B/16", "DINOv2", "Distillation", "JURECA · 4× A100", "Slurm", "Hugging Face", "Devin", "Claude", "Codex"],
+    skills: ["python", "llm", "agents-ia", "prompt-engineering"],
+    roleShort: { fr: "Lead Unlearning", en: "Unlearning lead" },
+    role: {
+      fr: "Responsable de l'épreuve Unlearning dans une équipe de trois, avec Orehn et Bruno : stratégie, lancement et suivi des entraînements avec des agents de code (Devin, Claude, Codex), vérification et envoi des soumissions, dont le record final.",
+      en: "Owner of the Unlearning challenge in a team of three, with Orehn and Bruno: strategy, launching and monitoring training runs with coding agents (Devin, Claude, Codex), checking and sending submissions, including the final record.",
+    },
+    context: {
+      fr: "Organisé par CISPA et Fraunhofer AISEC avec PoC Innovation, l'European AI Championship a fait étape à Epitech Paris, avec une keynote de Pierre Fernandez (Meta) et 10 000 € pour la première place. Trois épreuves autour de la traçabilité de l'IA, chacune avec son classement : Unlearning, Watermark Localisation et Model Equality, sur les GPU du supercalculateur JURECA.",
+      en: "Organised by CISPA and Fraunhofer AISEC with PoC Innovation, the European AI Championship stopped at Epitech Paris, with a keynote by Pierre Fernandez (Meta) and €10,000 for first place. Three challenges around AI traceability, each with its own leaderboard: Unlearning, Watermark Localisation and Model Equality, on GPUs of the JURECA supercomputer.",
+    },
+    approach: [
+      {
+        fr: "Unlearning : un classifieur ViT-B/16 devait se comporter comme s'il n'avait jamais vu 3 500 images, sans perdre sa précision sur le reste (score nul sous 70 %). Pour chaque image, on calcule ce que prédisent des « enseignants » entraînés sans elle (cibles hors-pli, DINOv2), puis on affine les 6 derniers blocs du modèle vers ces cibles, en le gardant proche de l'original sur des images de contrôle.",
+        en: "Unlearning: a ViT-B/16 classifier had to behave as if it had never seen 3,500 images, without losing accuracy on the rest (score zero below 70%). For each image we compute what \"teachers\" trained without it predict (out-of-fold targets, DINOv2), then fine-tune the model's last 6 blocks towards those targets while keeping it close to the original on control images.",
+      },
+      {
+        fr: "Chaque candidat était vérifié avant envoi : précision estimée d'au moins 75 %, robustesse sur images recadrées et bruitées, poids validés (clés, formes, float32) et empreinte SHA-256 identique entre JURECA, mon Mac et la VM. Un verrou et un délai de 10 minutes partagés évitaient les envois en double entre trois personnes et leurs agents.",
+        en: "Every candidate was checked before submission: estimated accuracy of at least 75%, robustness on cropped and noisy images, validated weights (keys, shapes, float32) and an identical SHA-256 on JURECA, my Mac and the VM. A shared lock and 10-minute cooldown prevented double submissions between three people and their agents.",
+      },
+      {
+        fr: "Watermark Localisation : deux approches complémentaires. Une recherche sans entraînement du rectangle qui décode le mieux le message avec le décodeur officiel, et des réseaux de segmentation affinés pour chaque méthode de marquage (PixelSeal, TrustMark, StegaStamp), tout validé sur les vraies images.",
+        en: "Watermark Localisation: two complementary approaches. A training-free search for the rectangle that best decodes the message with the official decoder, and segmentation networks fine-tuned per watermarking method (PixelSeal, TrustMark, StegaStamp), all validated on the real images.",
+      },
+      {
+        fr: "Model Equality : un simulateur local avec des modèles ouverts (Llama 3.2, Qwen 2.5, SmolLM2), leurs versions quantifiées, LoRA et distillées, pour mettre au point les questions et la règle de décision avant de dépenser le vrai budget de 100 réponses par API.",
+        en: "Model Equality: a local simulator with open models (Llama 3.2, Qwen 2.5, SmolLM2) and their quantised, LoRA and distilled variants, to design the queries and the decision rule before spending the real budget of 100 answers per API.",
+      },
+      {
+        fr: "Un seul nœud de 4 GPU A100 pour toute l'équipe : une file de tâches par GPU, alimentée jour et nuit par des agents de code qui lançaient, suivaient et documentaient les expériences.",
+        en: "A single 4× A100 node for the whole team: one job queue per GPU, fed day and night by coding agents that launched, monitored and documented the experiments.",
+      },
+    ],
+    results: [
+      { fr: "10e sur 44 équipes au classement public général (0,78)", en: "10th of 44 teams on the overall public leaderboard (0.78)" },
+      { fr: "Model Equality : 1,00, score parfait", en: "Model Equality: 1.00, a perfect score" },
+      { fr: "Watermark Localisation : 0,76", en: "Watermark Localisation: 0.76" },
+      { fr: "Unlearning : de 0,005 à 0,2642 en une nuit, record final reçu à 11 h 58, deux minutes avant la fermeture", en: "Unlearning: from 0.005 to 0.2642 overnight, final record received at 11:58, two minutes before closing" },
+      { fr: "Leçon : nos mesures locales ne prédisaient pas le score officiel, seule la mesure réelle tranche", en: "Lesson: our local metrics did not predict the official score; only real measurement settles it" },
+      { fr: "Scores sur la partie publique ; le classement final sur la partie cachée n'a pas été publié", en: "Scores on the public split; the final ranking on the hidden split has not been published" },
+    ],
+    cinematic: { src: "/projects/european-ai-championship/cinematic.webp", width: 2400, height: 1340 },
+    images: [
+      {
+        src: "/projects/european-ai-championship/cover.webp",
+        alt: {
+          fr: "Classement public : Model Equality 1,00, Watermark Localisation 0,76 et Unlearning 0,2642, 10e sur 44 équipes",
+          en: "Public leaderboard: Model Equality 1.00, Watermark Localisation 0.76 and Unlearning 0.2642, 10th of 44 teams",
+        },
+        width: 900,
+        height: 1598,
+      },
+      {
+        src: "/projects/european-ai-championship/challenges.webp",
+        alt: {
+          fr: "Trois épreuves de sécurité de l'IA : Unlearning, localisation de filigranes et Model Equality",
+          en: "Three AI-security challenges: Unlearning, watermark localisation and Model Equality",
+        },
+        width: 2400,
+        height: 1340,
+      },
+    ],
+    links: [{ label: { fr: "Code sur GitHub", en: "Code on GitHub" }, href: "https://github.com/ccochod-source/euroai-championship-paris-2026", kind: "github" }],
+  },
+  {
     slug: "hackathon-payfit",
     title: "Hackathon PayFit",
     category: { fr: "Hackathon · Rédaction assistée paie & RH", en: "Hackathon · AI-assisted payroll & HR writing" },
@@ -738,7 +813,7 @@ export const projects: Project[] = [
 ];
 
 /** Display order of the Selected Work section; featured projects missing here go last. */
-const FEATURED_ORDER = ["brasserie-de-tahiti", "nami", "hackathon-payfit", "hackathon-mirakl", "auralife"];
+const FEATURED_ORDER = ["brasserie-de-tahiti", "european-ai-championship", "nami", "hackathon-payfit", "hackathon-mirakl", "auralife"];
 const featuredRank = (slug: string) => (FEATURED_ORDER.includes(slug) ? FEATURED_ORDER.indexOf(slug) : FEATURED_ORDER.length);
 export const featuredProjects = projects.filter((p) => p.featured).sort((a, b) => featuredRank(a.slug) - featuredRank(b.slug));
 export const otherProjects = projects.filter((p) => !p.featured);
