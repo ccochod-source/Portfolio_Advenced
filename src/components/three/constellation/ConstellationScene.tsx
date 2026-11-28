@@ -2,14 +2,11 @@
 
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { OrbitControls, OrthographicCamera } from "@react-three/drei";
 import * as THREE from "three";
 import type { LayoutEdge, LayoutNode } from "./layout";
 
-const EDGE_IDLE = new THREE.Color("#a66d3f");
-const EDGE_ACTIVE = new THREE.Color("#ffc145");
-const tmpColor = new THREE.Color();
-const tmpVec = new THREE.Vector3();
+
 
 let glowTexture: THREE.CanvasTexture | null = null;
 function getGlowTexture() {
@@ -59,8 +56,8 @@ type NodeProps = {
 
 function SkillNode({ node, state, segments, animate, onHover, onSelect }: NodeProps) {
   const group = useRef<THREE.Group>(null);
-  const material = useRef<THREE.MeshStandardMaterial>(null);
   const glow = useRef<THREE.Sprite>(null);
+  const orbit = useRef<THREE.Mesh>(null);
   const texture = useMemo(() => getGlowTexture(), []);
   const color = useMemo(() => new THREE.Color(node.color), [node.color]);
 
@@ -71,13 +68,13 @@ function SkillNode({ node, state, segments, animate, onHover, onSelect }: NodePr
     const targetScale = state === "active" ? 1.45 : state === "linked" ? 1.15 : state === "dimmed" ? 0.85 : 1;
     g.scale.setScalar(THREE.MathUtils.lerp(g.scale.x, targetScale, k));
 
-    if (material.current) {
-      const emissive = state === "active" ? 3 : state === "linked" ? 2 : 1.4;
-      material.current.emissiveIntensity = THREE.MathUtils.lerp(material.current.emissiveIntensity, emissive, k);
+    if (orbit.current) {
+      const ring = orbit.current.material as THREE.MeshBasicMaterial;
+      ring.opacity = THREE.MathUtils.lerp(ring.opacity, state === "active" ? 0.8 : state === "linked" ? 0.45 : 0.19, k);
     }
     if (glow.current) {
       const mat = glow.current.material as THREE.SpriteMaterial;
-      const opacity = state === "active" ? 1 : state === "linked" ? 0.85 : state === "dimmed" ? 0.3 : 0.7;
+      const opacity = state === "active" ? 0.9 : state === "linked" ? 0.58 : state === "dimmed" ? 0.13 : 0.42;
       mat.opacity = THREE.MathUtils.lerp(mat.opacity, opacity, k);
     }
   });
@@ -104,62 +101,82 @@ function SkillNode({ node, state, segments, animate, onHover, onSelect }: NodePr
       </mesh>
       <mesh>
         <sphereGeometry args={[node.radius, segments, segments]} />
-        <meshStandardMaterial ref={material} color="#fff4e6" emissive={color} emissiveIntensity={1.4} roughness={0.2} toneMapped={false} />
+        <meshBasicMaterial color={state === "active" ? "#fff2d4" : color} opacity={state === "dimmed" ? 0.34 : 1} transparent toneMapped={false} />
       </mesh>
-      <sprite ref={glow} scale={node.radius * 22} raycast={() => {}}>
+      <mesh ref={orbit} raycast={() => {}}>
+        <ringGeometry args={[node.radius * 1.8, node.radius * 1.94, 32]} />
+        <meshBasicMaterial color={color} side={THREE.DoubleSide} transparent opacity={0.19} toneMapped={false} depthWrite={false} />
+      </mesh>
+      <sprite ref={glow} scale={node.radius * 17} raycast={() => {}}>
         <spriteMaterial map={texture} color={color} transparent opacity={0.7} depthWrite={false} toneMapped={false} blending={THREE.AdditiveBlending} />
       </sprite>
     </group>
   );
 }
 
-function Edges({ nodes, edges, activeIndex, animate }: { nodes: LayoutNode[]; edges: LayoutEdge[]; activeIndex: number | null; animate: boolean }) {
-  const colors = useRef<THREE.BufferAttribute>(null);
-  const strength = useRef<Float32Array>(new Float32Array(edges.length));
+function edgeGeometry(nodes: LayoutNode[], edges: LayoutEdge[]) {
+  const segments = 8;
+  const positions = new Float32Array(edges.length * segments * 6);
+  let offset = 0;
+  edges.forEach(({ a, b }) => {
+    const from = nodes[a].position;
+    const to = nodes[b].position;
+    const lift = Math.min(0.22, Math.abs(from[0] - to[0]) * 0.05 + 0.045);
+    for (let index = 0; index < segments; index++) {
+      for (const step of [index, index + 1]) {
+        const t = step / segments;
+        positions[offset++] = THREE.MathUtils.lerp(from[0], to[0], t);
+        positions[offset++] = THREE.MathUtils.lerp(from[1], to[1], t) + lift * Math.sin(Math.PI * t);
+        positions[offset++] = THREE.MathUtils.lerp(from[2], to[2], t);
+      }
+    }
+  });
+  return positions;
+}
 
-  const positions = useMemo(() => {
-    const arr = new Float32Array(edges.length * 6);
-    edges.forEach((e, i) => {
-      arr.set(nodes[e.a].position, i * 6);
-      arr.set(nodes[e.b].position, i * 6 + 3);
+function Edges({ nodes, edges, activeIndex }: { nodes: LayoutNode[]; edges: LayoutEdge[]; activeIndex: number | null }) {
+  const idle = useMemo(() => {
+    const chosen = new Set<LayoutEdge>();
+    const length = (edge: LayoutEdge) => {
+      const [ax, ay] = nodes[edge.a].position;
+      const [bx, by] = nodes[edge.b].position;
+      return Math.hypot(ax - bx, ay - by);
+    };
+
+    nodes.forEach((node) => {
+      const connected = edges.filter((edge) => edge.a === node.index || edge.b === node.index);
+      const sameGroup = connected.filter((edge) => nodes[edge.a].skill.group === nodes[edge.b].skill.group);
+      const candidates = sameGroup.length ? sameGroup : connected;
+      candidates.sort((a, b) => (length(a) - length(b)) || (b.projects.length - a.projects.length));
+      candidates.slice(0, 2).forEach((edge) => chosen.add(edge));
     });
-    return arr;
+    const crossGroup = edges.filter((edge) => nodes[edge.a].skill.group !== nodes[edge.b].skill.group);
+    crossGroup.sort((a, b) => (b.projects.length - a.projects.length) || (length(a) - length(b)));
+    crossGroup.slice(0, 3).forEach((edge) => chosen.add(edge));
+    return edgeGeometry(nodes, [...chosen]);
   }, [nodes, edges]);
 
-  const colorArray = useMemo(() => {
-    const arr = new Float32Array(edges.length * 6);
-    for (let i = 0; i < edges.length * 2; i++) EDGE_IDLE.toArray(arr, i * 3);
-    return arr;
-  }, [edges.length]);
+  const highlight = useMemo(() => edgeGeometry(nodes, activeIndex === null
+    ? []
+    : edges.filter((edge) => edge.a === activeIndex || edge.b === activeIndex)), [nodes, edges, activeIndex]);
 
-  useFrame((_, delta) => {
-    const attr = colors.current;
-    if (!attr) return;
-    const k = animate ? 1 - Math.exp(-delta * 8) : 1;
-    const s = strength.current;
-    let dirty = false;
-    edges.forEach((e, i) => {
-      const target = activeIndex !== null && (e.a === activeIndex || e.b === activeIndex) ? 1 : 0;
-      const next = THREE.MathUtils.lerp(s[i], target, k);
-      if (Math.abs(next - s[i]) < 0.001 && Math.abs(target - next) < 0.001) return;
-      s[i] = next;
-      tmpColor.copy(EDGE_IDLE).lerp(EDGE_ACTIVE, next);
-      tmpColor.toArray(attr.array as Float32Array, i * 6);
-      tmpColor.toArray(attr.array as Float32Array, i * 6 + 3);
-      dirty = true;
-    });
-    if (dirty) attr.needsUpdate = true;
-  });
-
-  if (!edges.length) return null;
   return (
-    <lineSegments>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-        <bufferAttribute ref={colors} attach="attributes-color" args={[colorArray, 3]} />
-      </bufferGeometry>
-      <lineBasicMaterial vertexColors transparent opacity={0.45} depthWrite={false} />
-    </lineSegments>
+    <>
+      <lineSegments raycast={() => {}}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[idle, 3]} />
+        </bufferGeometry>
+        <lineBasicMaterial color="#a87656" transparent opacity={activeIndex === null ? 0.47 : 0.15} depthWrite={false} />
+      </lineSegments>
+      {highlight.length > 0 && (
+        <lineSegments raycast={() => {}}>
+          <bufferGeometry>
+            <bufferAttribute attach="attributes-position" args={[highlight, 3]} />
+          </bufferGeometry>
+          <lineBasicMaterial color="#ffc887" transparent opacity={0.86} depthWrite={false} toneMapped={false} />
+        </lineSegments>
+      )}
+    </>
   );
 }
 
@@ -172,98 +189,82 @@ type LabelProjectorProps = {
   mobile: boolean;
 };
 
-type Queued = { el: HTMLElement; rank: number; x: number; y: number; scale: number; keep: boolean };
-/** Per-frame scratch lists of the mobile label layout (one constellation on the page). */
-const labelQueue: Queued[] = [];
-const labelBoxes: Box[] = [];
-type Box = { x0: number; y0: number; x1: number; y1: number };
-const LABEL_GAP = 3;
-const overlaps = (a: Box, b: Box) => a.x0 < b.x1 + LABEL_GAP && a.x1 + LABEL_GAP > b.x0 && a.y0 < b.y1 + LABEL_GAP && a.y1 + LABEL_GAP > b.y0;
+type Box = { x: number; y: number; width: number; height: number };
+type LabelCandidate = Box & { element: HTMLElement; active: boolean; visible: boolean; order: number };
+const LABEL_MARGIN = 12;
+const LABEL_GAP = 5;
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.width + LABEL_GAP && a.x + a.width + LABEL_GAP > b.x &&
+  a.y < b.y + b.height + LABEL_GAP && a.y + a.height + LABEL_GAP > b.y;
 
 function LabelProjector({ nodes, world, labelRefs, activeIndex, linked, mobile }: LabelProjectorProps) {
+  const vector = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ camera, size }) => {
     const parent = world.current;
-    const els = labelRefs.current;
-    if (!parent || !els) return;
-    const camDist = camera.position.length();
-    const queue = labelQueue;
-    queue.length = 0;
-    nodes.forEach((node, i) => {
-      const el = els[i];
-      if (!el) return;
-      tmpVec.set(node.position[0], node.position[1] - node.radius - 0.08, node.position[2]);
-      parent.localToWorld(tmpVec);
-      const dist = camera.position.distanceTo(tmpVec);
-      tmpVec.project(camera);
-      let x = (tmpVec.x * 0.5 + 0.5) * size.width;
-      const y = (-tmpVec.y * 0.5 + 0.5) * size.height;
-      const scale = THREE.MathUtils.clamp(camDist / dist, 0.7, 1.15);
-      if (mobile) {
-        const halfWidth = el.offsetWidth * scale / 2;
-        x = THREE.MathUtils.clamp(x, halfWidth + 8, size.width - halfWidth - 8);
-      }
-      const depthFade = THREE.MathUtils.clamp(1 - (dist - camDist) / 3.2, 0.8, 1);
-      const state = activeIndex === null ? "idle" : activeIndex === node.index ? "active" : linked.has(node.index) ? "linked" : "dimmed";
-      const hiddenOnMobile = mobile && (state === "dimmed" || (state !== "active" && state !== "linked" && (node.skill.weight ?? 3) < 4));
-      const opacity = hiddenOnMobile ? 0 : state === "active" ? 1 : state === "dimmed" ? 0.8 : depthFade;
-      el.style.transform = `translate(-50%, 0) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${scale.toFixed(3)})`;
-      el.style.opacity = opacity.toFixed(3);
-      el.style.zIndex = String(Math.round((camDist * 2 - dist) * 10) + (state === "active" ? 1000 : 0));
-      if (mobile && opacity > 0) {
-        // The selected label is mandatory. Nearest linked labels get the remaining space.
-        const keep = state === "active";
-        queue.push({ el, rank: (state === "active" ? 0 : state === "linked" ? 100 : 200) + dist, x, y, scale, keep });
-      }
+    if (!parent || size.width < 1 || size.height < 1) return;
+    parent.updateWorldMatrix(true, false);
+    camera.updateMatrixWorld();
+    const candidates = nodes.flatMap<LabelCandidate>((node) => {
+      const element = labelRefs.current[node.index];
+      if (!element) return [];
+      const active = activeIndex === node.index;
+      const neighbor = linked.has(node.index);
+      const weight = node.skill.weight ?? 3;
+      const visible = active || neighbor || (activeIndex === null && (!mobile || weight >= 3));
+      if (!visible) return [{ element, active, visible, x: 0, y: 0, width: 0, height: 0, order: Infinity }];
+      vector.set(...node.position);
+      parent.localToWorld(vector).project(camera);
+      return [{
+        element,
+        active,
+        visible,
+        x: (vector.x * 0.5 + 0.5) * size.width,
+        y: (-vector.y * 0.5 + 0.5) * size.height,
+        width: element.offsetWidth,
+        height: element.offsetHeight,
+        order: (active ? 0 : neighbor ? 12 : 24) - weight,
+      }];
     });
-    if (!mobile) return;
-
-    // Narrow screens: labels of a dense cluster would print over each other. In priority order, a label that collides
-    // slides under the ones already placed; if there is no room nearby it is dropped,
-    // except the selected skill. Limit the mobile field so long labels still have breathing room.
-    const boxes = labelBoxes;
-    boxes.length = 0;
-    queue.sort((a, b) => a.rank - b.rank);
-    for (const { el, x, y, scale, keep } of queue) {
-      if (!keep && boxes.length >= (activeIndex === null ? 8 : 6)) {
-        el.style.opacity = "0";
+    const placed: Box[] = [];
+    candidates.sort((a, b) => a.order - b.order);
+    const limit = mobile ? 7 : 11;
+    for (const { element, active, visible, x, y, width, height } of candidates) {
+      if (!visible || placed.length >= limit) {
+        element.style.opacity = "0";
         continue;
       }
-      const w = el.offsetWidth * scale;
-      const h = el.offsetHeight * scale;
-      // The label scales around its centre: `inset` is how far its drawn top sits below the translated top.
-      const inset = (el.offsetHeight - h) / 2;
-      const box: Box = { x0: x - w / 2, x1: x + w / 2, y0: y + inset, y1: y + inset + h };
-      const limit = box.y0 + h * (keep ? 6 : 1.6);
-      let free = false;
-      for (let pass = 0; pass < 12 && !free; pass++) {
-        const hit = boxes.find((other) => overlaps(box, other));
-        if (!hit) free = true;
-        else {
-          box.y0 = hit.y1 + LABEL_GAP + 0.5;
-          box.y1 = box.y0 + h;
-          if (box.y0 > limit) break;
-        }
-      }
-      if (!free && !keep) {
-        el.style.opacity = "0";
+      const gap = active ? 17 : 10;
+      const positions = [
+        { x: x - width / 2, y: y + gap },
+        { x: x - width / 2, y: y - height - gap },
+        { x: x + gap, y: y - height / 2 },
+        { x: x - width - gap, y: y - height / 2 },
+      ].map((position) => ({
+        x: THREE.MathUtils.clamp(position.x, LABEL_MARGIN, size.width - width - LABEL_MARGIN),
+        y: THREE.MathUtils.clamp(position.y, LABEL_MARGIN, size.height - height - LABEL_MARGIN),
+        width, height,
+      }));
+      const box = positions.find((position) => !placed.some((other) => overlaps(position, other)));
+      if (!box) {
+        element.style.opacity = "0";
         continue;
       }
-      boxes.push(box);
-      if (box.y0 !== y + inset) el.style.transform = `translate(-50%, 0) translate(${x.toFixed(1)}px, ${(box.y0 - inset).toFixed(1)}px) scale(${scale.toFixed(3)})`;
+      placed.push(box);
+      element.style.opacity = active ? "1" : "0.87";
+      element.style.transform = `translate3d(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px, 0)`;
     }
   });
   return null;
 }
 
-function CameraRig({ mobile }: { mobile: boolean }) {
-  const { camera, size } = useThree();
-  useEffect(() => {
-    const aspect = size.width / Math.max(size.height, 1);
-    const distance = mobile ? 11.6 : aspect < 1.2 ? 11 : 9.2;
-    camera.position.setLength(distance);
-    camera.updateProjectionMatrix();
-  }, [camera, size.width, size.height, mobile]);
-  return null;
+function CameraRig({ nodes, mobile }: { nodes: LayoutNode[]; mobile: boolean }) {
+  const { width, height } = useThree((state) => state.size);
+  const pitchAllowance = mobile ? 0.21 : 0.28;
+  const halfWidth = Math.max(1, ...nodes.map(({ position: [x, , z] }) => Math.hypot(x, z))) + 0.46;
+  const halfHeight = Math.max(1, ...nodes.map(({ position: [x, y, z] }) => Math.abs(y) + pitchAllowance * Math.hypot(x, z))) + 0.46;
+  const pad = mobile ? 24 : 38;
+  const zoom = Math.min(Math.max(1, width - pad * 2) / (2 * halfWidth), Math.max(1, height - pad * 2) / (2 * halfHeight));
+
+  return <OrthographicCamera makeDefault position={[0, 0, 12]} near={0.1} far={60} zoom={zoom} />;
 }
 
 /** Re-renders a `frameloop="demand"` canvas when the highlighted skill changes (reduced motion). */
@@ -281,7 +282,8 @@ type TouchRotateProps = {
   onInteractEnd: () => void;
 };
 
-const TOUCH_PITCH_LIMIT = 0.45;
+const TOUCH_PITCH_LIMIT = 0.25;
+const TOUCH_YAW_LIMIT = 0.72;
 
 /**
  * Finger drag rotates the constellation. The canvas keeps `touch-action: pan-y`, so a vertical swipe scrolls the
@@ -362,34 +364,34 @@ export function ConstellationScene({
     if (!g) return;
     if (animate) {
       const t = clock.getElapsedTime();
-      g.position.y = Math.sin(t * 0.5) * 0.12;
-      g.rotation.z = Math.sin(t * 0.3) * 0.03;
+      g.position.y = Math.sin(t * 0.53) * 0.065;
+      g.rotation.z = Math.sin(t * 0.31) * 0.025;
+      if (!touch && autoRotate) {
+        g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, Math.sin(t * 0.38) * 0.22, 1 - Math.exp(-delta * 3));
+      }
     }
     if (touch) {
       const target = touchTarget.current;
-      if (autoRotate) target.yaw += delta * 0.12;
+      const idleSwivel = autoRotate ? Math.sin(clock.getElapsedTime() * 0.35) * 0.17 : 0;
       const k = animate ? 1 - Math.exp(-delta * 6) : 1;
-      g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, target.yaw, k);
+      g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, target.yaw + idleSwivel, k);
       g.rotation.x = THREE.MathUtils.lerp(g.rotation.x, target.pitch, k);
     }
   });
 
   const onTouchRotate = (dx: number, dy: number) => {
     const target = touchTarget.current;
-    target.yaw += dx * 0.008;
+    target.yaw = THREE.MathUtils.clamp(target.yaw + dx * 0.008, -TOUCH_YAW_LIMIT, TOUCH_YAW_LIMIT);
     target.pitch = THREE.MathUtils.clamp(target.pitch + dy * 0.005, -TOUCH_PITCH_LIMIT, TOUCH_PITCH_LIMIT);
   };
 
   return (
     <>
-      <CameraRig mobile={mobile} />
-      <ambientLight intensity={1.1} color="#fff1dc" />
-      <directionalLight position={[4, 6, 5]} intensity={1.6} color="#ffe7c2" />
-      <directionalLight position={[-5, -2, -4]} intensity={0.5} color="#ffb36b" />
+      <CameraRig nodes={nodes} mobile={mobile} />
       <LabelProjector nodes={nodes} world={world} labelRefs={labelRefs} activeIndex={activeIndex} linked={linked} mobile={mobile} />
       <InvalidateOn value={activeIndex} />
       <group ref={world}>
-        <Edges nodes={nodes} edges={edges} activeIndex={activeIndex} animate={animate} />
+        <Edges nodes={nodes} edges={edges} activeIndex={activeIndex} />
         {nodes.map((node) => {
           const state =
             activeIndex === null ? "idle" : activeIndex === node.index ? "active" : linked.has(node.index) ? "linked" : "dimmed";
@@ -407,10 +409,10 @@ export function ConstellationScene({
           enableDamping
           dampingFactor={0.08}
           rotateSpeed={0.55}
-          autoRotate={autoRotate}
-          autoRotateSpeed={0.5}
-          minPolarAngle={Math.PI * 0.3}
-          maxPolarAngle={Math.PI * 0.7}
+          minAzimuthAngle={-0.65}
+          maxAzimuthAngle={0.65}
+          minPolarAngle={Math.PI / 2 - 0.25}
+          maxPolarAngle={Math.PI / 2 + 0.25}
           onStart={onInteractStart}
           onEnd={onInteractEnd}
         />

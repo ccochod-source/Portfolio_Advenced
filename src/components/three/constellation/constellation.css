@@ -1,0 +1,108 @@
+.constellation-frame {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #b88353;
+  border-color: #ecc38c45;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(ellipse at 50% 44%, #3c22232e, transparent 68%),
+    linear-gradient(155deg, #1b1218, #100e16 65%, #1c1116);
+  box-shadow: inset 0 1px #fff0cf0a, 0 1.5rem 5rem #10070b50;
+}
+
+.constellation-frame::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background:
+    radial-gradient(circle, #ffd29c45 0 .7px, transparent 1.1px),
+    linear-gradient(#ffe7c60d 1px, transparent 1px),
+    linear-gradient(90deg, #ffe7c60d 1px, transparent 1px);
+  background-size: 18px 18px, 72px 72px, 72px 72px;
+  background-position: center center;
+  mask-image: radial-gradient(ellipse at center, #000 38%, transparent 94%);
+}
+
+.constellation-register {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+
+.constellation-register span {
+  position: absolute;
+  width: min(68%, 75svh);
+  aspect-ratio: 1;
+  max-height: 79%;
+  border: 1px solid #ffcf8914;
+  border-radius: 50%;
+}
+
+.constellation-register span + span {
+  width: min(49%, 54svh);
+  max-height: 57%;
+  border-style: dashed;
+  opacity: .65;
+}
+
+.constellation-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.constellation-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: calc(100% - 28px);
+  overflow: hidden;
+  padding: .2rem .43rem;
+  border: 1px solid #e7b48125;
+  border-radius: .3rem;
+  color: #f6e0c6;
+  background: #171018eb;
+  opacity: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(.57rem, .9vw, .7rem);
+  line-height: 1.18;
+  letter-spacing: .018em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.constellation-label[data-active="true"] {
+  z-index: 1;
+  border-color: #ffbd75;
+  color: #271515;
+  background: #ffd39c;
+  box-shadow: 0 .35rem 1.25rem #130a0690;
+}
+
+.constellation-details {
+  min-width: 0;
+  padding: clamp(1.1rem, 2.5vw, 1.8rem);
+  border: 1px solid #e2b68b37;
+  border-radius: 1.25rem;
+  background: linear-gradient(145deg, #332027, #1a131b 66%);
+  box-shadow: inset 0 1px #ffe4c613;
+}
+
+@media (min-width: 1024px) {
+  .constellation-frame {
+    min-height: 29rem;
+  }
+
+  .constellation-details {
+    max-height: clamp(29rem, 45vw, 39rem);
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #d7a27466 transparent;
+  }
+}

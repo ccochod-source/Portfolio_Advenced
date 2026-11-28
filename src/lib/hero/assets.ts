@@ -7,6 +7,7 @@ export const HERO_VIDEO_ASSETS = {
     video: "/hero/hero-zoom-16x9.mp4",
     poster: "/hero/hero-zoom-16x9.webp",
     focus: "desktop",
+    sun: [0.151, 0.426],
   },
   "9x16": {
     width: 720,
@@ -14,6 +15,7 @@ export const HERO_VIDEO_ASSETS = {
     video: "/hero/hero-zoom-9x16.mp4",
     poster: "/hero/hero-zoom-9x16.webp",
     focus: "mobile",
+    sun: [0.012, 0.425],
   },
 } as const;
 

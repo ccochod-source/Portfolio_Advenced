@@ -3,10 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { GalleryCanvasLazy } from "@/components/three/gallery";
-import { useAfterLoad } from "@/components/three/useAfterLoad";
-import { useWebGL } from "@/components/three/useWebGL";
+import { SceneLoadBoundary } from "@/components/three/SceneLoadBoundary";
+import { canUseWebGL, useWebGL } from "@/components/three/useWebGL";
 import { writeHandoff } from "@/lib/gallery/handoff";
 import { computeLayout, hitTest } from "@/lib/gallery/layout";
 import { gallery, resetGalleryExpand, stepGallery } from "@/lib/gallery/store";
@@ -15,6 +15,7 @@ import { useMedia } from "@/lib/gallery/useMedia";
 import { setHud } from "@/lib/hud/store";
 import { EASE, MEDIA } from "@/lib/motion/ease";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/motion/gsap";
+import { markHomeSceneReady } from "@/lib/motion/homeReadiness";
 import { getLenis, lockScroll, unlockScroll } from "@/lib/motion/scroll";
 
 export type GalleryCopy = {
@@ -50,8 +51,19 @@ export function SelectedWorkGallery(props: SelectedWorkGalleryProps) {
   const webgl = useWebGL();
   const reduce = useMedia(MEDIA.reduce);
   const mobile = useMedia(MEDIA.mobile);
-  if (webgl && !reduce && !mobile) return <GalleryStage {...props} />;
-  return <GalleryFallback {...props} reduce={reduce} />;
+  useEffect(() => {
+    if (!canUseWebGL() || window.matchMedia(MEDIA.reduce).matches || window.matchMedia(MEDIA.mobile).matches) {
+      markHomeSceneReady("gallery");
+    }
+  }, [reduce, mobile]);
+
+  const fallback = <GalleryFallback {...props} reduce={reduce} />;
+  if (!webgl || reduce || mobile) return fallback;
+  return (
+    <SceneLoadBoundary fallback={fallback} onFailure={() => markHomeSceneReady("gallery")}>
+      <GalleryStage {...props} />
+    </SceneLoadBoundary>
+  );
 }
 
 function GalleryMeta({ item, index, count, copy }: { item: GalleryItem; index: number; count: number; copy: GalleryCopy }) {
@@ -113,14 +125,13 @@ function GalleryStage({ items, copy, hud }: SelectedWorkGalleryProps) {
   const ready = useRef(false);
   const api = useRef<{ goTo: (i: number) => void; open: (i: number) => void; focus: (i: number) => void } | null>(null);
   const [index, setIndex] = useState(0);
-  const [near, setNear] = useState(false);
   const [visible, setVisible] = useState(false);
-  const afterLoad = useAfterLoad();
   const count = items.length;
 
   const onReady = useCallback(() => {
     ready.current = true;
-    gsap.to(canvasWrap.current, { autoAlpha: 1, duration: 1.2, ease: EASE.soft });
+    gsap.set(canvasWrap.current, { autoAlpha: 1 });
+    markHomeSceneReady("gallery");
   }, []);
 
   useGSAP(
@@ -420,7 +431,6 @@ function GalleryStage({ items, copy, hud }: SelectedWorkGalleryProps) {
       const io = new IntersectionObserver(
         ([entry]) => {
           setVisible(entry.isIntersecting);
-          if (entry.isIntersecting) setNear(true);
         },
         { rootMargin: "50% 0px" },
       );
@@ -437,11 +447,10 @@ function GalleryStage({ items, copy, hud }: SelectedWorkGalleryProps) {
       role="region"
       aria-roledescription="carousel"
       aria-label={copy.aria}
-      data-gallery-assets={items.map((galleryItem) => galleryItem.cover.src).join(" ")}
       className="relative h-svh w-full cursor-grab touch-pan-y select-none overflow-hidden"
     >
       <div ref={canvasWrap} className="invisible absolute inset-0 opacity-0">
-        {near && afterLoad && <GalleryCanvasLazy items={items} onReady={onReady} active={visible} />}
+        <GalleryCanvasLazy items={items} onReady={onReady} active={visible} />
       </div>
 
       <div
