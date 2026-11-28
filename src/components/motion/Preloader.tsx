@@ -13,6 +13,8 @@ const SAFETY_TIMEOUT_MS = 45000;
 const EXIT_DURATION_MS = 800;
 const PHOENIX_MORPH_MS = 2250;
 const SUN_REVEAL_MS = 1550;
+const SUN_APERTURE_ASPECT = 0.72;
+const MAX_EXIT_FRAME_MS = 34;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -25,12 +27,13 @@ function heroSun(viewport: HTMLElement) {
 
   // Project the source image's sun through the actual responsive crop and parallax.
   const { left, top, width, height } = video.getBoundingClientRect();
-  const [x, y] = HERO_VIDEO_ASSETS[format].sun;
-  return {
-    x: clamp(left + width * x, 0, viewport.clientWidth),
-    y: clamp(top + height * y, 0, viewport.clientHeight),
-    radius: Math.hypot(viewport.clientWidth, viewport.clientHeight) * 2.1,
-  };
+  const [u, v] = HERO_VIDEO_ASSETS[format].sun;
+  const x = clamp(left + width * u, 0, viewport.clientWidth);
+  const y = clamp(top + height * v, 0, viewport.clientHeight);
+  const dx = Math.max(x, viewport.clientWidth - x);
+  const dy = Math.max(y, viewport.clientHeight - y);
+  // The inner transparent stop must reach the farthest corner before the curtain is removed.
+  return { x, y, radius: Math.hypot(dx, dy / SUN_APERTURE_ASPECT) / 0.54 };
 }
 
 export type PreloaderProps = {
@@ -72,7 +75,7 @@ export function Preloader({
     let finished = false;
     let locked = false;
     let exiting = false;
-    let exitStartedAt = 0;
+    let exitElapsed = 0;
     let frame = 0;
     let removeListeners = () => {};
     let assetsReady = false;
@@ -150,12 +153,11 @@ export function Preloader({
 
     reduceQuery.addEventListener("change", onReducedMotion);
 
-    const startExit = (now: number, cinematic = false) => {
+    const startExit = (cinematic = false) => {
       if (exiting || finished) return;
       exiting = true;
       sun = cinematic && flower ? heroSun(element) : null;
       if (counter.current) counter.current.textContent = "100%";
-      exitStartedAt = now;
       element.dataset.state = "exiting";
       if (sun) element.dataset.reveal = "morphing";
       else markPageRevealed();
@@ -170,8 +172,9 @@ export function Preloader({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" || event.key === "Enter") {
         event.preventDefault();
+        if (event.repeat) return;
         if (exiting) finish();
-        else startExit(performance.now());
+        else startExit();
       } else if (event.code === "Space") {
         event.preventDefault();
         holding = true;
@@ -190,7 +193,6 @@ export function Preloader({
         if (hiddenAt) {
           const pausedFor = resumedAt - hiddenAt;
           startedAt += pausedFor;
-          if (exiting) exitStartedAt += pausedFor;
           hiddenAt = 0;
         }
         previousFrame = resumedAt;
@@ -228,12 +230,15 @@ export function Preloader({
         formation = Math.max(formation, formation + (formationTarget - formation) * easing);
 
         if ((assetsReady && elapsed >= minimumDuration) || elapsed >= SAFETY_TIMEOUT_MS) {
-          startExit(now, assetsReady);
+          startExit(assetsReady);
         }
       }
 
       let exitComplete = false;
-      const exitElapsed = now - exitStartedAt;
+      if (exiting) {
+        // A slow frame during asset decoding must not skip part of the reveal.
+        exitElapsed += Math.min(frameDelta * 1000, MAX_EXIT_FRAME_MS);
+      }
       if (sun) {
         const morph = Math.min(1, exitElapsed / PHOENIX_MORPH_MS);
         const reveal = clamp((exitElapsed - PHOENIX_MORPH_MS) / SUN_REVEAL_MS, 0, 1);
@@ -243,7 +248,7 @@ export function Preloader({
           const radius = 2 + sun.radius * opening;
           element.dataset.reveal = "sun";
           element.style.setProperty("--sun-origin", `${sun.x}px ${sun.y}px`);
-          element.style.setProperty("--sun-aperture", `${radius}px ${radius * 0.72}px`);
+          element.style.setProperty("--sun-aperture", `${radius}px ${radius * SUN_APERTURE_ASPECT}px`);
         }
         element.style.setProperty("--preloader-fade", String(smooth((reveal - 0.22) / 0.7)));
         flower?.draw(elapsed / 1000, formation, 0, { x: sun.x, y: sun.y, morph, reveal });

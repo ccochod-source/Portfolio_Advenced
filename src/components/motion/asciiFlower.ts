@@ -171,6 +171,7 @@ export function createAsciiFlower(canvas: HTMLCanvasElement) {
   let width = 0;
   let height = 0;
   let scale = 0;
+  let pixelRatio = 0;
   let columnWidth = 0;
   let glyphs: Glyph[] = [];
   let stars = constellationLayout(0);
@@ -178,9 +179,13 @@ export function createAsciiFlower(canvas: HTMLCanvasElement) {
 
   return {
     resize() {
-      width = canvas.clientWidth;
-      height = canvas.clientHeight;
-      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const nextWidth = canvas.clientWidth;
+      const nextHeight = canvas.clientHeight;
+      const nextRatio = Math.min(window.devicePixelRatio || 1, 2);
+      if (width === nextWidth && height === nextHeight && pixelRatio === nextRatio) return;
+      width = nextWidth;
+      height = nextHeight;
+      pixelRatio = nextRatio;
       canvas.width = Math.max(1, Math.round(width * pixelRatio));
       canvas.height = Math.max(1, Math.round(height * pixelRatio));
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
@@ -197,8 +202,8 @@ export function createAsciiFlower(canvas: HTMLCanvasElement) {
     },
 
     draw(time: number, formation: number, exit: number, phoenix?: PhoenixFrame) {
-      // The CRT-like flicker reads at 30 fps and keeps the text redraw light.
-      if (time - lastFrame < 1 / 32) return;
+      // Keep the moving glyphs and CSS aperture on the same frame during the transition.
+      if (!phoenix && exit === 0 && time - lastFrame < 1 / 32) return;
       lastFrame = time;
       context.clearRect(0, 0, width, height);
 
@@ -216,6 +221,7 @@ export function createAsciiFlower(canvas: HTMLCanvasElement) {
       const exitSpread = exit ** 2;
       const burstDistance = Math.hypot(width, height) * 0.42;
       const wave = time * 1.6;
+      const seedLight = 0.7 * (1 - smooth(formation / 0.27));
 
       for (let index = 0; glyphFade > 0 && index < glyphs.length; index++) {
         const glyph = glyphs[index];
@@ -226,8 +232,7 @@ export function createAsciiFlower(canvas: HTMLCanvasElement) {
         const angle = glyph.angle + exitSpread * (seed - 0.5);
         const burst = exitSpread * burstDistance * (0.2 + seed);
         const flicker = 0.5 + 0.5 * Math.sin(wave * (1 + seed * 2) - glyph.radius * 2 + seed * 20);
-        const seedLight = 0.7 * Math.exp(-glyph.radius * 3) * (1 - smooth(formation / 0.27));
-        const flowerBrightness = 0.21 + depth * 0.27 + accent * 0.44 + flicker * 0.12 + seedLight;
+        const flowerBrightness = 0.21 + depth * 0.27 + accent * 0.44 + flicker * 0.12 + seedLight * Math.exp(-glyph.radius * 3);
         const star = stars[index];
         const starBrightness = star.brightness + flicker * 0.07;
         const pulse = curl * 0.32 * Math.exp(-((glyph.radius - morph * OUTER_RADIUS) ** 2) * 2);

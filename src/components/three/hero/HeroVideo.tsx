@@ -85,7 +85,7 @@ export function HeroVideo() {
       if (!frame && !document.hidden) frame = window.requestAnimationFrame(tick);
     };
     const onPointerMove = (event: PointerEvent) => {
-      if (progressRef.current >= 0.05) return;
+      if (progressRef.current >= 0.05 || document.getElementById("page")?.inert) return;
       pointerTarget.current = {
         x: Math.max(-12, Math.min(12, (event.clientX / window.innerWidth - 0.5) * 24)),
         y: Math.max(-12, Math.min(12, (event.clientY / window.innerHeight - 0.5) * 24)),
