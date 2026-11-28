@@ -47,7 +47,12 @@ export function FeaturedProjects({ lang, copy, hud, projects, id = "projets", in
   };
 
   return (
-    <section id={id} aria-label={copy.featuredAria} className="pt-20 md:pt-28">
+    <section
+      id={id}
+      aria-label={copy.featuredAria}
+      data-gallery-assets={items.map((item) => item.cover.src).join(" ")}
+      className="pt-20 md:pt-28"
+    >
       <Container
         data-hud-left={hud.left}
         data-hud-center={hud.center}

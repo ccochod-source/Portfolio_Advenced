@@ -30,7 +30,7 @@ export function Skills({ lang, copy, hud, skills, id = "stack", index = "04" }: 
       return project ? [{ slug, title: project.title }] : [];
     }),
   }));
-  const labels = { groups: copy.groups, relatedProjects: copy.related, hint: copy.hint, hintTouch: copy.hintTouch, status: copy.status, explore: copy.explore };
+  const labels = { clear: copy.clear, groups: copy.groups, relatedProjects: copy.related, hint: copy.hint, hintTouch: copy.hintTouch, status: copy.status, explore: copy.explore };
   const sectionHud = { ...hud, center: "CLÉMENT COCHOD — PORTFOLIO", right: `${index} / 05` };
 
   return (

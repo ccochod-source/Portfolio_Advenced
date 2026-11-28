@@ -12,10 +12,16 @@ export const GROUP_TAILWIND: Record<SkillGroup, string> = {
   business: "bg-coral",
 };
 
-const CLUSTERS: Record<SkillGroup, { center: [number, number, number]; radius: number }> = {
-  ai: { center: [0, 0.1, 0], radius: 2.4 },
-  build: { center: [-3.3, 0.6, -0.9], radius: 1.45 },
-  business: { center: [3.1, -0.6, -1.1], radius: 1.35 },
+const WIDE_CENTERS: Record<SkillGroup, [number, number]> = {
+  ai: [0.16, 1],
+  build: [-2.45, -0.85],
+  business: [2.45, -0.85],
+};
+
+const NARROW_CENTERS: Record<SkillGroup, [number, number]> = {
+  ai: [-0.18, 2.1],
+  build: [0.62, 0],
+  business: [-0.34, -2.1],
 };
 
 export type LayoutNode = {
@@ -36,13 +42,6 @@ const hash = (s: string) => {
 
 export const nodeRadius = (weight = 3) => 0.035 + Math.min(Math.max(weight, 1), 5) * 0.009;
 
-function fibonacciSphere(count: number, i: number): [number, number, number] {
-  const y = count === 1 ? 0 : 1 - (2 * (i + 0.5)) / count;
-  const r = Math.sqrt(Math.max(0, 1 - y * y));
-  const theta = i * Math.PI * (3 - Math.sqrt(5));
-  return [Math.cos(theta) * r, y, Math.sin(theta) * r];
-}
-
 export type LayoutOptions = { vertical?: boolean };
 
 export function layoutSkills(skills: ConstellationSkill[], { vertical = false }: LayoutOptions = {}): { nodes: LayoutNode[]; edges: LayoutEdge[] } {
@@ -52,17 +51,22 @@ export function layoutSkills(skills: ConstellationSkill[], { vertical = false }:
   const nodes: LayoutNode[] = [];
   (Object.keys(byGroup) as SkillGroup[]).forEach((group) => {
     const list = byGroup[group];
-    const { center, radius } = CLUSTERS[group];
+    const [centerX, centerY] = (vertical ? NARROW_CENTERS : WIDE_CENTERS)[group];
+    const [width, height] = vertical
+      ? [1.37, 0.84]
+      : group === "ai" ? [1.85, 0.97] : [1.12, 0.82];
+
     list.forEach((skill, i) => {
-      const [x, y, z] = fibonacciSphere(list.length, i);
-      const jitter = 0.65 + hash(skill.id) * 0.45;
-      const px = center[0] + x * radius * jitter;
-      const py = center[1] + y * radius * jitter;
-      const pz = center[2] + z * radius * jitter;
+      const seed = hash(skill.id);
+      const theta = i * Math.PI * (3 - Math.sqrt(5)) + (group === "build" ? 0.6 : 0);
+      const radius = Math.sqrt((i + 0.3) / Math.max(1, list.length - 0.45));
+      const px = centerX + Math.cos(theta) * width * radius;
+      const py = centerY + Math.sin(theta) * height * radius;
+      const pz = (seed - 0.5) * 0.95;
       nodes.push({
         skill,
         index: skills.indexOf(skill),
-        position: vertical ? [py * 1.12, px * 0.82, pz] : [px, py, pz],
+        position: [px, py, pz],
         radius: nodeRadius(skill.weight),
         color: GROUP_COLORS[group],
       });

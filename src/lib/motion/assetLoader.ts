@@ -1,3 +1,4 @@
+import { homeScenes, waitForHomeScene } from "./homeReadiness";
 import { BACKDROP_SYMBOL_ASSETS } from "@/components/backdrop/assets";
 import { AVATAR_MODEL_URL, AVATAR_POSTER_URL } from "@/components/three/avatar/clips";
 import { CLOUD_PHOTO_URLS, heroSceneTextureUrlsForViewport, SKY_TEXTURE_URL } from "@/components/three/hero/constants";
@@ -237,14 +238,16 @@ export function startSiteAssetLoad(): { progress(): number; done: Promise<void> 
     if (node && !(node instanceof Element) && !(node instanceof DocumentFragment)) return;
     const scope = node instanceof Element || node instanceof DocumentFragment ? node : document;
     const elements: HTMLElement[] = [];
-    if (scope instanceof HTMLElement && scope.matches("[data-gallery-assets]")) elements.push(scope);
-    scope.querySelectorAll<HTMLElement>("[data-gallery-assets]").forEach((element) => elements.push(element));
+    const selector = "[data-gallery-assets], [data-project-media]";
+    if (scope instanceof HTMLElement && scope.matches(selector)) elements.push(scope);
+    scope.querySelectorAll<HTMLElement>(selector).forEach((element) => elements.push(element));
     if (!elements.length) return;
 
     elements.forEach((element) => {
       element.dataset.galleryAssets?.split(/\s+/).filter(Boolean).forEach(trackAssetUrl);
+      element.dataset.projectMedia?.split(/\s+/).filter(Boolean).forEach(trackAssetUrl);
     });
-    if (!galleryAssetsReady) {
+    if (!galleryAssetsReady && elements.some((element) => element.hasAttribute("data-gallery-assets"))) {
       galleryAssetsReady = true;
       pending -= 1;
       scheduleCompletion();
@@ -272,7 +275,7 @@ export function startSiteAssetLoad(): { progress(): number; done: Promise<void> 
     records.forEach((record) => {
       if (record.type === "attributes") {
         scanImages(record.target);
-        if (record.attributeName === "data-gallery-assets") scanPageAssets(record.target);
+        if (record.attributeName === "data-gallery-assets" || record.attributeName === "data-project-media") scanPageAssets(record.target);
       } else {
         record.addedNodes.forEach((node) => {
           scanImages(node);
@@ -283,11 +286,17 @@ export function startSiteAssetLoad(): { progress(): number; done: Promise<void> 
   });
 
   trackPromise("document ready", documentReady());
+  if (homePage) {
+    for (const scene of homeScenes) {
+      if (scene === "hero video" && !heroSource) continue;
+      trackPromise(scene, waitForHomeScene(scene));
+    }
+  }
   if (document.fonts) trackPromise("document fonts", document.fonts.ready);
   scanImages();
   observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["src", "srcset", "data-gallery-assets"],
+    attributeFilter: ["src", "srcset", "data-gallery-assets", "data-project-media"],
     childList: true,
     subtree: true,
   });

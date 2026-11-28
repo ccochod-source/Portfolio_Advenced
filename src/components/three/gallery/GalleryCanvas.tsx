@@ -7,9 +7,9 @@ import { GalleryScene, type GallerySceneProps } from "./GalleryScene";
 
 export type GalleryCanvasProps = GallerySceneProps & { active: boolean };
 
-/** Transparent canvas (the silk backdrop shows through), DPR capped at 1.5, render loop stopped offscreen. */
+/** Transparent canvas (the silk backdrop shows through), DPR capped at 1.5, render loop on demand offscreen. */
 export function GalleryCanvas({ items, onReady, active }: GalleryCanvasProps) {
-  const frameloop = active ? "always" : "never";
+  const frameloop = active ? "always" : "demand";
   return (
     <Canvas
       dpr={[1, 1.5]}

@@ -12,6 +12,7 @@ export type ConstellationSkill = {
 
 export type ConstellationLabels = {
   explore?: string;
+  clear?: string;
   groups: Record<SkillGroup, string>;
   relatedProjects: string;
   hint: string;

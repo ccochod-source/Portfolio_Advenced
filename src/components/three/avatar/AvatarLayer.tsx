@@ -6,9 +6,10 @@ import { Group, MathUtils } from "three";
 import { useCanHover, useIsMobile, usePrefersReducedMotion } from "../hero/useHeroMotion";
 import { Avatar, FootGlow } from "./Avatar";
 import { WALK_CYCLE_S, WALK_STRIDE_M, type AvatarClip } from "./clips";
+import { markHomeSceneReady } from "@/lib/motion/homeReadiness";
 import { AVATAR_TARGETS, STORY, getManifestoProgress, type AvatarSegment } from "@/lib/avatar/story";
 import { MEDIA } from "@/lib/motion/ease";
-import { useWebGL } from "../useWebGL";
+import { canUseWebGL, useWebGL } from "../useWebGL";
 import { ActivityPause } from "../ActivityPause";
 
 /** Camera of this layer: z and fov decide how a pixel rectangle maps to world units. */
@@ -204,6 +205,7 @@ type Motion = {
  * page as a white band along the hairline — and turned the glasses' 10 % lenses into solid white.)
  */
 function Rig({ narrow }: { narrow: boolean }) {
+  useEffect(() => markHomeSceneReady("avatar"), []);
   const group = useRef<Group>(null);
   const { size, gl } = useThree();
   const fade = useRef<HTMLElement | null>(null);
@@ -410,6 +412,12 @@ export function AvatarLayer() {
       document.removeEventListener("visibilitychange", onVisibility);
       io.disconnect();
     };
+  }, []);
+
+  useEffect(() => {
+    if (!canUseWebGL() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      markHomeSceneReady("avatar");
+    }
   }, []);
 
   const frameloop = useMemo(() => (tabVisible && onPage ? "always" : "never"), [tabVisible, onPage]);

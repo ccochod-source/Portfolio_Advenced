@@ -1,2 +1,2 @@
-/** Height of the 3D canvas: square-ish on phones (capped by the viewport height), wide on larger screens. */
-export const CANVAS_HEIGHT = "h-[min(100vw,70svh)] min-h-[18rem] md:h-[60vw] md:max-h-[42rem] lg:h-[36rem] xl:h-[40rem]";
+/** Reserve enough room for the whole graph and its labels at each breakpoint. */
+export const CANVAS_HEIGHT = "h-[clamp(22rem,112vw,34rem)] md:h-[35rem] lg:h-[clamp(29rem,45vw,39rem)]";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useAfterLoad } from "@/components/three/useAfterLoad";
+import { markHomeSceneReady } from "@/lib/motion/homeReadiness";
 import { getPreloadedHeroVideo, startSiteAssetLoad } from "@/lib/motion/assetLoader";
 import { HERO_VIDEO_ASSETS as ASSETS, heroVideoFormatForViewport, type HeroVideoFormat as Format } from "@/lib/hero/assets";
 import { VIDEO_ZOOM, getZoomProgress, subscribeZoom } from "@/lib/hero/zoom";
@@ -15,7 +15,6 @@ function targetTime(video: HTMLVideoElement, progress: number) {
 }
 
 export function HeroVideo() {
-  const afterLoad = useAfterLoad();
   const progressRef = useRef(0);
   const pointerTarget = useRef({ x: 0, y: 0 });
   const pointerCurrent = useRef({ x: 0, y: 0 });
@@ -155,7 +154,7 @@ export function HeroVideo() {
           decoding="async"
           className="absolute inset-0 size-full object-cover"
         />
-        <HeroVideoFrame key={`${format}-${afterLoad}-${reducedMotion}`} format={format} afterLoad={afterLoad} reducedMotion={reducedMotion} />
+        <HeroVideoFrame key={`${format}-${reducedMotion}`} format={format} reducedMotion={reducedMotion} />
       </div>
     </div>
   );
@@ -163,11 +162,9 @@ export function HeroVideo() {
 
 function HeroVideoFrame({
   format,
-  afterLoad,
   reducedMotion,
 }: {
   format: Format;
-  afterLoad: boolean;
   reducedMotion: boolean | null;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -178,7 +175,11 @@ function HeroVideoFrame({
   const asset = ASSETS[format];
 
   useEffect(() => {
-    if (!afterLoad || reducedMotion !== false) return;
+    if (reducedMotion === null) return;
+    if (reducedMotion) {
+      markHomeSceneReady("hero video");
+      return;
+    }
     const controller = new AbortController();
     let url: string | null = null;
     startSiteAssetLoad();
@@ -200,14 +201,17 @@ function HeroVideoFrame({
         setVideoSource(url);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setVideoSource(null);
+        if (!controller.signal.aborted) {
+          setVideoSource(null);
+          markHomeSceneReady("hero video");
+        }
       });
 
     return () => {
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [afterLoad, asset.video, reducedMotion]);
+  }, [asset.video, reducedMotion]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -230,6 +234,7 @@ function HeroVideoFrame({
         return;
       }
       setFrameReady(true);
+      markHomeSceneReady("hero video");
     };
     const schedule = () => {
       if (!frame && !document.hidden) frame = window.requestAnimationFrame(tick);
@@ -273,6 +278,11 @@ function HeroVideoFrame({
       preload="auto"
       disablePictureInPicture
       onLoadedData={() => setLoadedData(true)}
+      onError={() => {
+        setFrameReady(false);
+        setVideoSource(null);
+        markHomeSceneReady("hero video");
+      }}
       className={`absolute inset-0 size-full object-cover transition-opacity duration-200 ${frameReady ? "opacity-100" : "opacity-0"}`}
     />
   );

@@ -1,14 +1,14 @@
 {
   "meta": {
     "title": "Clément Cochod — IA × Business",
-    "description": "Étudiant à Eugenia School en IA, Data & Business. Je transforme des besoins métier en outils IA. En recherche d'une alternance IA pour septembre 2027.",
+    "description": "Les projets de Clément Cochod, étudiant à Eugenia School, dont cinq applications livrées à la Brasserie de Tahiti. Alternance IA recherchée pour septembre 2027.",
     "ogAlt": "Clément Cochod — IA × Business, portfolio",
     "siteName": "Clément Cochod"
   },
   "hero": {
     "eyebrow": "Eugenia School · IA, Data & Business",
     "name": "Clément Cochod",
-    "title": "Je transforme des besoins métier en outils IA.",
+    "title": "À Tahiti, j’ai remplacé 26 feuilles Excel par une appli pour suivre 150 véhicules.",
     "status": "Alternance IA · septembre 2027",
     "ctaProjects": "Voir mes projets",
     "ctaContact": "Me contacter"
@@ -57,7 +57,7 @@
   "manifesto": {
     "eyebrow": "Manifeste",
     "headline": "IA × Business.",
-    "intro": "Je ne construis pas des démos : je pars d'un besoin métier réel et je livre un outil que des équipes utilisent le lendemain.",
+    "intro": "J’aime comprendre comment les gens travaillent avant de coder. Ensuite, je leur fais essayer l’appli et je corrige ce qui coince.",
     "promises": [
       {
         "title": "Comprendre le besoin",
@@ -104,6 +104,7 @@
     "galleryCurrent": "Projet {index} sur {count} : {title}"
   },
   "skills": {
+    "clear": "Effacer la sélection",
     "eyebrow": "Stack",
     "title": "Tout est connecté.",
     "intro": "L'IA d'abord, le code pour la livrer, le métier pour la rendre utile.",
