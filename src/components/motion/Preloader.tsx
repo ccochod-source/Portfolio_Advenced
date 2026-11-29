@@ -9,12 +9,15 @@ import { getLenis, lockScroll, unlockScroll } from "@/lib/motion/scroll";
 import { createAsciiFlower, smooth, SUN_OPEN_AT } from "./asciiFlower";
 
 const MIN_PROGRESS_MS = 4600;
+const HOME_FLOWER_BUILD_MS = 3400;
 const SAFETY_TIMEOUT_MS = 45000;
 const EXIT_DURATION_MS = 800;
+const KAIZEN_MS = 2800;
 const PHOENIX_MORPH_MS = 2250;
+const SUN_START_MS = KAIZEN_MS + PHOENIX_MORPH_MS;
 const SUN_REVEAL_MS = 1550;
 const SUN_APERTURE_ASPECT = 0.72;
-const MAX_EXIT_FRAME_MS = 34;
+const MAX_EXIT_FRAME_MS = 100;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -50,7 +53,7 @@ export const PRELOADER_INERT_ID = "page";
 export function Preloader({
   label,
   skipHint,
-  duration = MIN_PROGRESS_MS / 1000,
+  duration,
   force = false,
   onComplete,
 }: PreloaderProps) {
@@ -140,6 +143,8 @@ export function Preloader({
     previousFrame = startedAt;
 
     const flower = canvas.current && createAsciiFlower(canvas.current);
+    const defaultDuration = flower && heroSun(element) ? HOME_FLOWER_BUILD_MS : MIN_PROGRESS_MS;
+    const minimumDuration = duration === undefined ? defaultDuration : Math.max(MIN_PROGRESS_MS, duration * 1000);
     if (flower) element.dataset.visual = "canvas";
     const onResize = () => {
       flower?.resize();
@@ -153,11 +158,10 @@ export function Preloader({
 
     reduceQuery.addEventListener("change", onReducedMotion);
 
-    const startExit = (cinematic = false) => {
+    const startExit = (target: ReturnType<typeof heroSun> = null) => {
       if (exiting || finished) return;
       exiting = true;
-      sun = cinematic && flower ? heroSun(element) : null;
-      if (counter.current) counter.current.textContent = "100%";
+      sun = target;
       element.dataset.state = "exiting";
       if (sun) element.dataset.reveal = "morphing";
       else markPageRevealed();
@@ -219,19 +223,27 @@ export function Preloader({
       previousFrame = now;
 
       const elapsed = now - startedAt;
+      const timedOut = elapsed >= SAFETY_TIMEOUT_MS;
+      const canReveal = assetsReady || timedOut;
+      const phase = elapsed / minimumDuration;
+      const easing = 1 - Math.exp(-frameDelta * (holding ? 20 : 8));
       if (!exiting) {
-        const minimumDuration = Math.max(MIN_PROGRESS_MS, duration * 1000);
-        const phase = elapsed / minimumDuration;
-        const target = Math.min(0.99, siteAssets.progress(), phase * (holding ? 1.5 : 1.1));
-        const easing = 1 - Math.exp(-frameDelta * (holding ? 20 : 8));
-        progress = Math.max(progress, progress + (target - progress) * easing);
-
         const formationTarget = Math.min(1, phase * (holding ? 1.8 : 1.15));
         formation = Math.max(formation, formation + (formationTarget - formation) * easing);
 
-        if ((assetsReady && elapsed >= minimumDuration) || elapsed >= SAFETY_TIMEOUT_MS) {
-          startExit(assetsReady);
+        if (elapsed >= minimumDuration) {
+          const target = flower ? heroSun(element) : null;
+          if (target || canReveal) startExit(target);
+        } else if (timedOut) {
+          startExit();
         }
+      }
+
+      if (counter.current) {
+        const target = Math.min(0.99, siteAssets.progress(), phase * (holding ? 1.5 : 1.1));
+        progress = exiting && assetsReady ? 1 : Math.max(progress, progress + (target - progress) * easing);
+        const percent = `${String(Math.floor(progress * 100)).padStart(2, "0")}%`;
+        if (counter.current.textContent !== percent) counter.current.textContent = percent;
       }
 
       let exitComplete = false;
@@ -240,8 +252,11 @@ export function Preloader({
         exitElapsed += Math.min(frameDelta * 1000, MAX_EXIT_FRAME_MS);
       }
       if (sun) {
-        const morph = Math.min(1, exitElapsed / PHOENIX_MORPH_MS);
-        const reveal = clamp((exitElapsed - PHOENIX_MORPH_MS) / SUN_REVEAL_MS, 0, 1);
+        // On a slow connection, let the completed constellation stay visible while assets finish loading.
+        if (!canReveal) exitElapsed = Math.min(exitElapsed, SUN_START_MS);
+        const kaizen = Math.min(1, exitElapsed / KAIZEN_MS);
+        const morph = clamp((exitElapsed - KAIZEN_MS) / PHOENIX_MORPH_MS, 0, 1);
+        const reveal = clamp((exitElapsed - SUN_START_MS) / SUN_REVEAL_MS, 0, 1);
         if (reveal > SUN_OPEN_AT) {
           markPageRevealed();
           const opening = smooth((reveal - SUN_OPEN_AT) / (1 - SUN_OPEN_AT));
@@ -251,7 +266,7 @@ export function Preloader({
           element.style.setProperty("--sun-aperture", `${radius}px ${radius * SUN_APERTURE_ASPECT}px`);
         }
         element.style.setProperty("--preloader-fade", String(smooth((reveal - 0.22) / 0.7)));
-        flower?.draw(elapsed / 1000, formation, 0, { x: sun.x, y: sun.y, morph, reveal });
+        flower?.draw(elapsed / 1000, formation, 0, { x: sun.x, y: sun.y, kaizen, morph, reveal });
         exitComplete = reveal >= 1;
       } else if (exiting) {
         const quickExit = Math.min(1, exitElapsed / EXIT_DURATION_MS);
@@ -259,10 +274,6 @@ export function Preloader({
         flower?.draw(elapsed / 1000, formation, quickExit);
         exitComplete = quickExit >= 1;
       } else {
-        if (counter.current) {
-          const percent = `${String(Math.floor(progress * 100)).padStart(2, "0")}%`;
-          if (counter.current.textContent !== percent) counter.current.textContent = percent;
-        }
         flower?.draw(elapsed / 1000, formation, 0);
       }
 
