@@ -83,8 +83,13 @@ export const projects: Project[] = [
       { fr: "26 feuilles Excel remplacées, 150 véhicules suivis", en: "26 Excel sheets replaced, 150 vehicles tracked" },
       { fr: "Plus de 200 contrôles, 7 rôles, 9 statuts, 17 formulaires dynamiques", en: "200+ checks, 7 roles, 9 statuses, 17 dynamic forms" },
     ],
-    cinematic: { src: "/projects/brasserie-de-tahiti/cinematic.webp", width: 2400, height: 1340 },
     images: [
+      {
+        src: "/projects/brasserie-de-tahiti/photo-tahiti.jpg",
+        alt: { fr: "Vue de Tahiti et de l’océan au coucher du soleil depuis une terrasse", en: "View of Tahiti and the ocean at sunset from a terrace" },
+        width: 1206,
+        height: 678,
+      },
       {
         src: "/projects/brasserie-de-tahiti/cover.webp",
         alt: { fr: "Maquette d'un tableau de bord Brasserie de Tahiti : pages indexées, tableaux de bord, entrées reprises", en: "Mock-up of a Brasserie de Tahiti dashboard: indexed pages, dashboards, migrated entries" },
@@ -159,6 +164,12 @@ export const projects: Project[] = [
     ],
     images: [
       {
+        src: "/projects/nami/photo-hackathon.jpg",
+        alt: { fr: "Participants en discussion au hackathon H Company × 42AI, photo © H Company", en: "Participants talking at the H Company × 42AI hackathon, photo © H Company" },
+        width: 1600,
+        height: 1067,
+      },
+      {
         src: "/projects/nami/cover.webp",
         alt: { fr: "Porte balinaise face à la mer au lever du soleil, fond du panneau Nami", en: "Balinese gate facing the sea at sunrise, background of the Nami panel" },
         width: 900,
@@ -177,7 +188,6 @@ export const projects: Project[] = [
         height: 1116,
       },
     ],
-    cinematic: { src: "/projects/nami/cinematic.webp", width: 2400, height: 1340 },
     links: [{ label: { fr: "Code sur GitHub", en: "Code on GitHub" }, href: "https://github.com/llecalvez-dotcom/nami", kind: "github" }],
   },
   {
@@ -298,6 +308,12 @@ export const projects: Project[] = [
     ],
     images: [
       {
+        src: "/projects/hackathon-payfit/photo-hackathon.jpg",
+        alt: { fr: "Photo de groupe devant l’écran du hackathon PayFit", en: "Group photo in front of the PayFit hackathon screen" },
+        width: 2048,
+        height: 1150,
+      },
+      {
         src: "/projects/hackathon-payfit/cover.webp",
         alt: { fr: "Première diapositive de la soutenance PayFit", en: "First slide of the PayFit pitch" },
         width: 1024,
@@ -328,7 +344,6 @@ export const projects: Project[] = [
         height: 1610,
       },
     ],
-    cinematic: { src: "/projects/hackathon-payfit/cinematic.webp", width: 2400, height: 1340 },
     links: [{ label: { fr: "Voir la démo", en: "See the demo" }, href: "https://payfit-pied.vercel.app", kind: "demo" }],
   },
   {
@@ -374,6 +389,12 @@ export const projects: Project[] = [
     ],
     images: [
       {
+        src: "/projects/hackathon-mirakl/photo-hackathon.jpg",
+        alt: { fr: "Photo de groupe au hackathon Mirakl", en: "Group photo at the Mirakl hackathon" },
+        width: 2048,
+        height: 1150,
+      },
+      {
         src: "/projects/hackathon-mirakl/cover.webp",
         alt: { fr: "Illustration : vendeur, marketplace et message personnalisé reliés par l'IA", en: "Illustration: seller, marketplace and personalised message linked by AI" },
         width: 1600,
@@ -404,7 +425,6 @@ export const projects: Project[] = [
         height: 1340,
       },
     ],
-    cinematic: { src: "/projects/hackathon-mirakl/cinematic.webp", width: 2400, height: 1340 },
     links: [{ label: { fr: "Voir le tableau de bord", en: "See the dashboard" }, href: "https://mirakl.vercel.app", kind: "demo" }],
   },
   {
@@ -813,7 +833,7 @@ export const projects: Project[] = [
 ];
 
 /** Display order of the Selected Work section; featured projects missing here go last. */
-const FEATURED_ORDER = ["brasserie-de-tahiti", "european-ai-championship", "nami", "hackathon-payfit", "hackathon-mirakl", "auralife"];
+const FEATURED_ORDER = ["hackathon-payfit", "hackathon-mirakl", "brasserie-de-tahiti", "auralife", "european-ai-championship", "nami"];
 const featuredRank = (slug: string) => (FEATURED_ORDER.includes(slug) ? FEATURED_ORDER.indexOf(slug) : FEATURED_ORDER.length);
 export const featuredProjects = projects.filter((p) => p.featured).sort((a, b) => featuredRank(a.slug) - featuredRank(b.slug));
 export const otherProjects = projects.filter((p) => !p.featured);
