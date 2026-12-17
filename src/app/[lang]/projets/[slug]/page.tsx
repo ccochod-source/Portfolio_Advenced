@@ -83,6 +83,27 @@ export default async function ProjectPage({ params }: PageProps<"/[lang]/projets
           backLabel={copy.back}
           hud={hud}
         />
+        {project.videos && project.videos.length > 0 && (
+          <section {...hud} aria-labelledby="case-videos" className="mx-auto w-full max-w-[1680px] px-5 pt-20 md:px-10 md:pt-28">
+            <h2 id="case-videos" className="font-mono text-label uppercase tracking-widest text-cream">
+              {lang === "fr" ? "PRISME en vidéo" : "PRISME on video"}
+            </h2>
+            <div className="mt-8 grid gap-10 md:grid-cols-2">
+              {project.videos.map((video) => (
+                <figure key={video.src} className="min-w-0">
+                  <figcaption className="mb-4">
+                    <h3 className="text-xl text-cream">{t(video.title, lang)}</h3>
+                    <p className="mt-1 text-sm text-cream-muted">{t(video.description, lang)}</p>
+                  </figcaption>
+                  <video controls playsInline preload="none" aria-label={t(video.title, lang)} className="aspect-video w-full rounded-lg border border-cream/15 bg-black">
+                    <source src={video.src} type="video/mp4" />
+                    <a href={video.src}>{t(video.title, lang)}</a>
+                  </video>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
         <CaseOverview
           hud={hud}
           label={copy.overview}

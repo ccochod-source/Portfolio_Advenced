@@ -2,6 +2,7 @@ import type { SkillId } from "./skills";
 import type { Localized } from "./types";
 
 export type ProjectImage = { src: string; alt: Localized; width: number; height: number };
+export type ProjectVideo = { src: string; title: Localized; description: Localized };
 export type CinematicCover = { src: string; width: number; height: number };
 export type ProjectLink = { label: Localized; href: string; kind: "github" | "demo" | "video" | "data" };
 
@@ -24,6 +25,7 @@ export type Project = {
   results: Localized[];
   cinematic?: CinematicCover;
   images: ProjectImage[];
+  videos?: ProjectVideo[];
   links?: ProjectLink[];
 };
 
@@ -32,6 +34,45 @@ export function projectCover(p: Project) {
 }
 
 export const projects: Project[] = [
+  {
+    slug: "prisme",
+    title: "PRISME",
+    category: { fr: "Hackathon KPMG · Études de marché sourcées", en: "KPMG hackathon · Source-backed market research" },
+    year: "2026",
+    award: { fr: "1ers de la track · 3es au général", en: "1st in track · 3rd overall" },
+    featured: true,
+    tags: ["Agents IA", "ColPali", "Validation humaine"],
+    skills: ["llm", "rag", "agents-ia"],
+    summary: {
+      fr: "Un prototype d’étude de marché qui remonte de chaque constat au passage du document qui le justifie.",
+      en: "A market research prototype that traces each finding back to the passage that supports it.",
+    },
+    roleShort: { fr: "Vérification des constats & pitch", en: "Evidence review & pitch" },
+    role: {
+      fr: "Projet réalisé avec Bruno Da Silva Lopes et Orehn Ansellem, sans chef de projet désigné. Lors de la finale, j’ai présenté le module de vérification des constats et expliqué les hypothèses de coût du prototype.",
+      en: "Built with Bruno Da Silva Lopes and Orehn Ansellem, without a designated team lead. At the final, I presented the evidence review module and explained the prototype’s cost assumptions.",
+    },
+    context: {
+      fr: "Le défi Make AI Happen de KPMG : accélérer la production d’études de marché sans perdre la trace des chiffres ni la validation de l’expert.",
+      en: "KPMG’s Make AI Happen challenge: speed up market research while keeping figures traceable and experts in control.",
+    },
+    approach: [
+      { fr: "Cadrer : l’expert précise la question et valide le périmètre avant la collecte.", en: "Scope: the expert refines the question and approves the scope before collection." },
+      { fr: "Sourcer : le prototype repère des passages dans les rapports publics, y compris les tableaux et graphiques.", en: "Retrieve: the prototype finds passages in public reports, including tables and charts." },
+      { fr: "Vérifier : les constats sont comparés et contestés à partir des preuves. L’expert tranche et valide l’étude.", en: "Verify: findings are compared and challenged against the evidence. The expert makes the final call and signs off." },
+    ],
+    results: [
+      { fr: "1re place sur la track Études et analyses de marché", en: "1st place in the Market Research and Analysis track" },
+      { fr: "3e place au classement général de Make AI Happen", en: "3rd overall at Make AI Happen" },
+    ],
+    images: [
+      { src: "/projects/prisme/equipe.jpg", alt: { fr: "L’équipe PRISME lors de la remise des prix KPMG", en: "The PRISME team at the KPMG awards ceremony" }, width: 1200, height: 800 },
+    ],
+    videos: [
+      { src: "/projects/prisme/demo-prism.mp4", title: { fr: "Démo du prototype", en: "Prototype demo" }, description: { fr: "29 s · De la question de départ à l’étude sourcée", en: "29 sec · From the initial question to a source-backed study" } },
+      { src: "/projects/prisme/video-fin.mp4", title: { fr: "Le film PRISME", en: "The PRISME film" }, description: { fr: "1 min 08 · Le parcours présenté lors de la finale", en: "1 min 08 sec · The workflow presented at the final" } },
+    ],
+  },
   {
     slug: "brasserie-de-tahiti",
     title: "Brasserie de Tahiti",
@@ -833,7 +874,7 @@ export const projects: Project[] = [
 ];
 
 /** Display order of the Selected Work section; featured projects missing here go last. */
-const FEATURED_ORDER = ["hackathon-payfit", "hackathon-mirakl", "brasserie-de-tahiti", "auralife", "european-ai-championship", "nami"];
+const FEATURED_ORDER = ["prisme", "hackathon-payfit", "hackathon-mirakl", "brasserie-de-tahiti", "auralife", "european-ai-championship", "nami"];
 const featuredRank = (slug: string) => (FEATURED_ORDER.includes(slug) ? FEATURED_ORDER.indexOf(slug) : FEATURED_ORDER.length);
 export const featuredProjects = projects.filter((p) => p.featured).sort((a, b) => featuredRank(a.slug) - featuredRank(b.slug));
 export const otherProjects = projects.filter((p) => !p.featured);
